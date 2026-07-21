@@ -361,8 +361,89 @@ def deletar_manutencao(id):
 @app.route('/financeiro')
 @login_required
 def financeiro():
-    relatorio = finance_service.get_financial_report_data()
-    return render_template('financeiro.html', **relatorio)
+    import calendar
+    hoje = date.today()
+    filtro = request.args.get('filtro', 'este_mes')
+    mes_str = request.args.get('mes')
+    ano_str = request.args.get('ano')
+
+    mes_selecionado = int(mes_str) if (mes_str and mes_str.isdigit()) else hoje.month
+    ano_selecionado = int(ano_str) if (ano_str and ano_str.isdigit()) else hoje.year
+
+    start_date = None
+    end_date = None
+    periodo_label = ""
+
+    meses_nomes = {
+        1: 'Janeiro', 2: 'Fevereiro', 3: 'Março', 4: 'Abril',
+        5: 'Maio', 6: 'Junho', 7: 'Julho', 8: 'Agosto',
+        9: 'Setembro', 10: 'Outubro', 11: 'Novembro', 12: 'Dezembro'
+    }
+
+    if filtro == 'este_mes':
+        start_date = date(hoje.year, hoje.month, 1)
+        _, last_day = calendar.monthrange(hoje.year, hoje.month)
+        end_date = date(hoje.year, hoje.month, last_day)
+        periodo_label = f"Mês Atual ({meses_nomes[hoje.month]}/{hoje.year})"
+        mes_selecionado = hoje.month
+        ano_selecionado = hoje.year
+
+    elif filtro == 'mes_especifico':
+        start_date = date(ano_selecionado, mes_selecionado, 1)
+        _, last_day = calendar.monthrange(ano_selecionado, mes_selecionado)
+        end_date = date(ano_selecionado, mes_selecionado, last_day)
+        periodo_label = f"{meses_nomes[mes_selecionado]} de {ano_selecionado}"
+
+    elif filtro == '3_meses':
+        mes_inicio = hoje.month - 2
+        ano_inicio = hoje.year
+        if mes_inicio <= 0:
+            mes_inicio += 12
+            ano_inicio -= 1
+        start_date = date(ano_inicio, mes_inicio, 1)
+        _, last_day = calendar.monthrange(hoje.year, hoje.month)
+        end_date = date(hoje.year, hoje.month, last_day)
+        periodo_label = f"Últimos 3 Meses ({meses_nomes[mes_inicio]}/{ano_inicio} a {meses_nomes[hoje.month]}/{hoje.year})"
+
+    elif filtro == '6_meses':
+        mes_inicio = hoje.month - 5
+        ano_inicio = hoje.year
+        if mes_inicio <= 0:
+            mes_inicio += 12
+            ano_inicio -= 1
+        start_date = date(ano_inicio, mes_inicio, 1)
+        _, last_day = calendar.monthrange(hoje.year, hoje.month)
+        end_date = date(hoje.year, hoje.month, last_day)
+        periodo_label = f"Últimos 6 Meses ({meses_nomes[mes_inicio]}/{ano_inicio} a {meses_nomes[hoje.month]}/{hoje.year})"
+
+    elif filtro == '1_ano':
+        mes_inicio = hoje.month - 11
+        ano_inicio = hoje.year
+        if mes_inicio <= 0:
+            mes_inicio += 12
+            ano_inicio -= 1
+        start_date = date(ano_inicio, mes_inicio, 1)
+        _, last_day = calendar.monthrange(hoje.year, hoje.month)
+        end_date = date(hoje.year, hoje.month, last_day)
+        periodo_label = f"Últimos 12 Meses ({meses_nomes[mes_inicio]}/{ano_inicio} a {meses_nomes[hoje.month]}/{hoje.year})"
+
+    elif filtro == 'tudo':
+        start_date = None
+        end_date = None
+        periodo_label = "Todo o Histórico (Consolidado)"
+
+    relatorio = finance_service.get_financial_report_data(start_date=start_date, end_date=end_date)
+
+    return render_template(
+        'financeiro.html',
+        **relatorio,
+        filtro_selecionado=filtro,
+        mes_selecionado=mes_selecionado,
+        ano_selecionado=ano_selecionado,
+        periodo_label=periodo_label,
+        start_date=start_date.isoformat() if start_date else None,
+        end_date=end_date.isoformat() if end_date else None
+    )
 
 
 @app.route('/caminhao/<int:id>')

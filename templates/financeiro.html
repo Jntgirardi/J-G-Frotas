@@ -19,7 +19,7 @@
                 Emissão: <span id="print-date"></span>
             </p>
             <p style="font-size: 12px; color: #555555; margin: 3px 0 0 0; font-weight: 500;">
-                Status do Caixa: Consolidado
+                Período: {{ periodo_label }}
             </p>
         </div>
     </div>
@@ -34,6 +34,65 @@
     <button class="btn btn-secondary" onclick="window.print()" style="gap: 8px;">
         🖨️ Imprimir Balanço
     </button>
+</div>
+
+<!-- FILTRO DE PERÍODO FINANCEIRO -->
+<div class="dashboard-card" style="margin-bottom: 2rem; padding: 1.25rem 1.75rem;">
+    <form method="GET" action="{{ url_for('financeiro') }}" id="form-filtro-financeiro" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 20px;">📅</span>
+                <label class="form-label" for="select-filtro" style="font-size: 16px; font-weight: 700; margin: 0; white-space: nowrap;">
+                    Filtrar Período:
+                </label>
+            </div>
+            
+            <select class="form-control" name="filtro" id="select-filtro" onchange="atualizarCamposFiltro()" style="min-height: 42px; padding: 8px 16px; font-size: 15px; width: auto; font-weight: 600; cursor: pointer; border-color: var(--primary);">
+                <option value="este_mes" {% if filtro_selecionado == 'este_mes' %}selected{% endif %}>📆 Este Mês (Mês Atual)</option>
+                <option value="3_meses" {% if filtro_selecionado == '3_meses' %}selected{% endif %}>🗓️ Últimos 3 Meses</option>
+                <option value="6_meses" {% if filtro_selecionado == '6_meses' %}selected{% endif %}>🗓️ Últimos 6 Meses</option>
+                <option value="1_ano" {% if filtro_selecionado == '1_ano' %}selected{% endif %}>🗓️ Últimos 12 Meses (1 Ano)</option>
+                <option value="mes_especifico" {% if filtro_selecionado == 'mes_especifico' %}selected{% endif %}>🔍 Mês / Ano Específico</option>
+                <option value="tudo" {% if filtro_selecionado == 'tudo' %}selected{% endif %}>🌐 Todo o Histórico (Sem Filtro)</option>
+            </select>
+
+            <!-- Container de Mês e Ano Específico -->
+            <div id="container-mes-especifico" style="display: {% if filtro_selecionado == 'mes_especifico' %}flex{% else %}none{% endif %}; gap: 8px; align-items: center;">
+                <select class="form-control" name="mes" id="select-mes" style="min-height: 42px; padding: 8px 12px; font-size: 15px; width: auto; font-weight: 600;">
+                    <option value="1" {% if mes_selecionado == 1 %}selected{% endif %}>Janeiro</option>
+                    <option value="2" {% if mes_selecionado == 2 %}selected{% endif %}>Fevereiro</option>
+                    <option value="3" {% if mes_selecionado == 3 %}selected{% endif %}>Março</option>
+                    <option value="4" {% if mes_selecionado == 4 %}selected{% endif %}>Abril</option>
+                    <option value="5" {% if mes_selecionado == 5 %}selected{% endif %}>Maio</option>
+                    <option value="6" {% if mes_selecionado == 6 %}selected{% endif %}>Junho</option>
+                    <option value="7" {% if mes_selecionado == 7 %}selected{% endif %}>Julho</option>
+                    <option value="8" {% if mes_selecionado == 8 %}selected{% endif %}>Agosto</option>
+                    <option value="9" {% if mes_selecionado == 9 %}selected{% endif %}>Setembro</option>
+                    <option value="10" {% if mes_selecionado == 10 %}selected{% endif %}>Outubro</option>
+                    <option value="11" {% if mes_selecionado == 11 %}selected{% endif %}>Novembro</option>
+                    <option value="12" {% if mes_selecionado == 12 %}selected{% endif %}>Dezembro</option>
+                </select>
+
+                <select class="form-control" name="ano" id="select-ano" style="min-height: 42px; padding: 8px 12px; font-size: 15px; width: auto; font-weight: 600;">
+                    {% for a in anos_disponiveis %}
+                    <option value="{{ a }}" {% if ano_selecionado == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="btn btn-primary" style="min-height: 42px; padding: 0 16px; font-weight: 700;">
+                    Aplicar
+                </button>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 14px; font-weight: 700; color: var(--primary); background-color: var(--primary-light); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(79, 70, 229, 0.2);">
+                Exibindo: {{ periodo_label }}
+            </span>
+        </div>
+
+    </form>
 </div>
 
 <!-- CONTAINER PRINCIPAL DO FLUXO DE CAIXA -->
@@ -264,6 +323,17 @@
         hour: '2-digit',
         minute: '2-digit'
     });
+
+    function atualizarCamposFiltro() {
+        const select = document.getElementById('select-filtro');
+        const containerMes = document.getElementById('container-mes-especifico');
+        if (select.value === 'mes_especifico') {
+            containerMes.style.display = 'flex';
+        } else {
+            containerMes.style.display = 'none';
+            document.getElementById('form-filtro-financeiro').submit();
+        }
+    }
 
     {% if despesas_totais > 0 %}
     // Gráfico de Pizza (Composition of Expenses)

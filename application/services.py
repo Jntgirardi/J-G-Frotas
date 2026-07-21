@@ -271,10 +271,34 @@ class FinanceService:
             'caminhoes': caminhoes
         }
 
-    def get_financial_report_data(self) -> dict:
+    def get_financial_report_data(self, start_date=None, end_date=None) -> dict:
         caminhoes = self.caminhao_repo.get_all()
-        viagens = self.viagem_repo.get_all_ordered_by_date()
-        manutencoes = self.manutencao_repo.get_all_ordered_by_date()
+        all_viagens = self.viagem_repo.get_all_ordered_by_date()
+        all_manutencoes = self.manutencao_repo.get_all_ordered_by_date()
+
+        # Anos e meses com dados registrados para os dropdowns de filtro
+        meses_com_dados = set()
+        meses_com_dados.add(datetime.today().date().replace(day=1))
+        
+        for v in all_viagens:
+            meses_com_dados.add(v.data.replace(day=1))
+        for m in all_manutencoes:
+            meses_com_dados.add(m.data.replace(day=1))
+
+        anos_disponiveis = sorted(list(set(dt.year for dt in meses_com_dados)), reverse=True)
+        if not anos_disponiveis:
+            anos_disponiveis = [datetime.today().year]
+
+        # Filtragem por data se fornecida
+        viagens = all_viagens
+        manutencoes = all_manutencoes
+
+        if start_date:
+            viagens = [v for v in viagens if v.data >= start_date]
+            manutencoes = [m for m in manutencoes if m.data >= start_date]
+        if end_date:
+            viagens = [v for v in viagens if v.data <= end_date]
+            manutencoes = [m for m in manutencoes if m.data <= end_date]
 
         # Detalhamento de custos
         receitas_totais = sum(v.valor_frete for v in viagens)
@@ -327,7 +351,8 @@ class FinanceService:
             'manutencao_total': manutencao_total,
             'despesas_totais': despesas_totais,
             'saldo_geral': saldo_geral,
-            'analise_frota': analise_frota
+            'analise_frota': analise_frota,
+            'anos_disponiveis': anos_disponiveis
         }
 
     def get_truck_dashboard_data(self, caminhao_id, start_date=None, end_date=None) -> dict:

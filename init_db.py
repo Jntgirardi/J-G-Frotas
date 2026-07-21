@@ -1,28 +1,24 @@
 import os
-from datetime import date
-from app import app, db, auth_service, fleet_service, trip_service, maintenance_service
+from app import app, db, auth_service
 
-def init_database():
-    print("Inicializando banco de dados no padrão Clean Architecture...")
-    
+def init_clean_database_with_user():
+    print("Limpando banco de dados e criando apenas a conta inicial...")
     with app.app_context():
-        # Remove se já existirem
         db.drop_all()
-        # Cria todas as tabelas
         db.create_all()
         
-        print("Tabelas físicas criadas com sucesso. Populando dados iniciais...")
-
-        # 1. Cria usuário administrador inicial criptografado
-        print("Criando usuário jonathas...")
+        # Cria conta de administrador pré-configurada
         auth_service.register('jonathas', '1234')
 
         print("\n" + "="*50)
-        print("Banco de dados populado com sucesso sob a ARQUITETURA LIMPA!")
-        print("Perfil de teste inicial criado:")
+        print("Banco de dados pronto para a gravação!")
+        print("Conta de acesso criada:")
         print("   - Usuário: jonathas")
         print("   - Senha:   1234")
+        print("Frota, Viagens e Manutenções estão ZERADOS para você cadastrar no vídeo.")
         print("="*50)
 
 if __name__ == '__main__':
-    init_database()
+    init_clean_database_with_user()
+
+
