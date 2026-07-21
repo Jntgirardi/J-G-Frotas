@@ -1,0 +1,61 @@
+name: Supabase Automatic Daily Backup
+
+on:
+  schedule:
+    # Executa todos os dias às 03:00 UTC (00:00 Horário de Brasília)
+    - cron: '0 3 * * *'
+  workflow_dispatch: # Permite disparar o backup manualmente pelo GitHub a qualquer momento
+
+jobs:
+  backup:
+    name: Supabase PostgreSQL Backup
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL Client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Perform Database Backup (pg_dump)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::A secret SUPABASE_DB_URL não foi configurada nos Secrets do GitHub!"
+            exit 1
+          fi
+
+          TIMESTAMP=$(date +'%Y-%m-%d_%H-%M-%S')
+          BACKUP_DIR="backups"
+          BACKUP_FILE="${BACKUP_DIR}/supabase_backup_${TIMESTAMP}.sql.gz"
+
+          mkdir -p ${BACKUP_DIR}
+
+          echo "Iniciando o dump do banco de dados Supabase..."
+          pg_dump "$SUPABASE_DB_URL" --no-owner --no-acl | gzip > "$BACKUP_FILE"
+
+          SIZE=$(du -h "$BACKUP_FILE" | cut -f1)
+          echo "BACKUP_FILE=$BACKUP_FILE" >> $GITHUB_ENV
+          echo "TIMESTAMP=$TIMESTAMP" >> $GITHUB_ENV
+          echo "SIZE=$SIZE" >> $GITHUB_ENV
+
+          echo "::notice::Backup concluído com sucesso! Arquivo: $BACKUP_FILE ($SIZE)"
+
+      - name: Upload Backup Artifact to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ env.TIMESTAMP }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30 # Mantém o arquivo salvo no GitHub por 30 dias
+
+      - name: Generate Job Summary
+        run: |
+          echo "### 📦 Relatório de Backup do Supabase" >> $GITHUB_STEP_SUMMARY
+          echo "- **Data do Backup:** ${{ env.TIMESTAMP }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Tamanho do Arquivo:** ${{ env.SIZE }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ✅ Sucesso" >> $GITHUB_STEP_SUMMARY
+          echo "- **Retenção no GitHub:** 30 Dias" >> $GITHUB_STEP_SUMMARY
